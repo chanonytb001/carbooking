@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block head %}
+<style>
+body.daydetail-body main.main-content { max-width:1240px; padding:28px 24px 48px; }
+.dd-shell { display:grid; gap:22px; }
+.dd-toolbar,.dd-hero,.dd-room-panel,.dd-empty { border:1px solid var(--line); border-radius:var(--card-radius,16px); background:rgba(255,255,255,.96); box-shadow:var(--shadow); }
+.dd-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px; }
+.dd-toolbar-left,.dd-toolbar-right,.dd-day-nav { display:flex; align-items:center; gap:8px; min-width:0; }
+.dd-link-btn,.dd-daynav-btn { min-height:40px; display:inline-flex; align-items:center; justify-content:center; gap:8px; border:1px solid var(--line); border-radius:12px; background:#fff; color:#334155; font-size:13px; font-weight:800; line-height:1; text-decoration:none; transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease,background .16s ease; }
+.dd-link-btn { padding:9px 13px; white-space:nowrap; }
+.dd-daynav-btn { width:40px; flex:0 0 40px; }
+.dd-link-btn:hover,.dd-daynav-btn:hover { transform:translateY(-1px); border-color:#bfdbfe; background:#f8fbff; box-shadow:0 10px 24px rgba(15,23,42,.08); color:var(--brand-blue,#2563eb); }
+.dd-hero { position:relative; overflow:hidden; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:24px; padding:28px; }
+.dd-hero::before { content:''; position:absolute; inset:0 0 auto 0; height:5px; background:linear-gradient(90deg,var(--brand-red,#dc2626),var(--brand-blue,#2563eb),var(--green,#059669)); }
+.dd-kicker { display:inline-flex; align-items:center; gap:7px; min-height:28px; margin-bottom:12px; padding:5px 11px; border-radius:999px; background:#eff6ff; color:var(--brand-blue,#2563eb); font-size:12px; font-weight:800; }
+.dd-date-big { margin:0; color:var(--deep-navy,#0f172a); font-size:34px; font-weight:800; line-height:1.2; letter-spacing:0; }
+.dd-date-sub { margin-top:7px; color:var(--muted); font-size:14px; font-weight:600; }
+.dd-hero-stats { display:grid; grid-template-columns:repeat(2,minmax(128px,1fr)); gap:10px; align-content:end; }
+.dd-stat { min-height:104px; display:grid; align-content:center; gap:6px; padding:16px; border:1px solid var(--line); border-radius:16px; background:#f8fafc; }
+.dd-stat strong { color:var(--deep-navy,#0f172a); font-size:28px; font-weight:800; line-height:1; }
+.dd-stat span { color:var(--muted); font-size:12px; font-weight:800; }
+.dd-room-list { display:grid; gap:16px; }
+.dd-room-panel { overflow:hidden; }
+.dd-room-head { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:14px; align-items:center; padding:18px 20px; border-bottom:1px solid var(--line); background:#fff; }
+.dd-room-title { min-width:0; display:flex; align-items:center; gap:11px; }
+.dd-room-mark { width:42px; height:42px; display:grid; place-items:center; flex:0 0 42px; border-radius:13px; background:var(--room-color); color:#fff; }
+.dd-room-title strong { display:block; overflow:hidden; color:var(--deep-navy,#0f172a); font-size:17px; font-weight:800; text-overflow:ellipsis; white-space:nowrap; }
+.dd-room-meta { display:flex; flex-wrap:wrap; gap:7px; margin-top:6px; }
+.dd-meta-pill,.dd-count-pill { display:inline-flex; align-items:center; gap:6px; min-height:28px; padding:5px 10px; border:1px solid var(--line); border-radius:999px; background:rgba(255,255,255,.82); color:#475569; font-size:12px; font-weight:800; white-space:nowrap; }
+.dd-count-pill { background:#f8fafc; color:#1e293b; }
+.dd-bookings-list { display:grid; gap:0; }
+.dd-booking-card { position:relative; display:grid; grid-template-columns:154px minmax(0,1fr) auto; gap:18px; padding:18px 20px 18px 28px; border-bottom:1px solid #edf2f7; background:#fff; }
+.dd-booking-card:last-child { border-bottom:0; }
+.dd-booking-card::before { content:''; position:absolute; left:20px; top:24px; bottom:24px; width:3px; border-radius:999px; background:var(--room-color); }
+.dd-time-col { display:grid; align-content:center; gap:8px; padding-left:14px; }
+.dd-time-range { display:inline-flex; align-items:center; gap:7px; color:var(--deep-navy,#0f172a); font-size:16px; font-weight:800; line-height:1; white-space:nowrap; }
+.dd-time-range i { color:var(--room-color); font-size:13px; }
+.dd-duration,.dd-active-pill { width:fit-content; display:inline-flex; align-items:center; gap:5px; min-height:26px; padding:4px 9px; border-radius:999px; background:#f1f5f9; color:#64748b; font-size:11px; font-weight:800; }
+.dd-active-pill { background:#dcfce7; color:#15803d; }
+.dd-content-col { min-width:0; display:grid; align-content:center; }
+.dd-booking-title { overflow-wrap:anywhere; color:var(--deep-navy,#0f172a); font-size:16px; font-weight:800; line-height:1.35; }
+.dd-booking-meta { display:flex; flex-wrap:wrap; gap:8px; margin-top:9px; }
+.dd-booking-meta span { display:inline-flex; align-items:center; gap:6px; min-height:28px; padding:4px 9px; border-radius:999px; background:#f8fafc; color:#64748b; font-size:12px; font-weight:700; }
+.dd-booking-desc { margin-top:10px; padding:10px 12px; border:1px solid #e2e8f0; border-radius:12px; background:#f8fafc; color:#475569; font-size:13px; line-height:1.55; overflow-wrap:anywhere; }
+.dd-action-col { display:flex; flex-direction:column; justify-content:center; gap:8px; min-width:92px; }
+.dd-action-col .btn { width:100%; min-height:36px; padding:7px 10px; font-size:12px; }
+.dd-empty { display:grid; justify-items:center; gap:16px; padding:54px 20px; text-align:center; }
+@media (max-width:860px) {
+  body.daydetail-body main.main-content { padding:20px 14px 92px; }
+  .dd-toolbar,.dd-toolbar-left,.dd-toolbar-right { align-items:stretch; flex-direction:column; }
+  .dd-toolbar-left,.dd-toolbar-right,.dd-day-nav,.dd-link-btn { width:100%; }
+  .dd-day-nav { display:grid; grid-template-columns:40px minmax(0,1fr) 40px; }
+  .dd-hero { grid-template-columns:1fr; gap:18px; padding:22px; }
+  .dd-date-big { font-size:26px; }
+  .dd-room-head { grid-template-columns:1fr; padding:16px; }
+  .dd-bookings-list { gap:10px; padding:10px; background:#f8fafc; }
+  .dd-booking-card { grid-template-columns:1fr; gap:12px; padding:16px; border:1px solid var(--line); border-radius:16px; box-shadow:0 8px 24px rgba(15,23,42,.06); }
+  .dd-booking-card::before { left:0; top:0; bottom:auto; width:100%; height:4px; border-radius:16px 16px 0 0; }
+  .dd-time-col { padding-left:0; }
+  .dd-action-col { min-width:0; flex-direction:row; }
+  .dd-action-col .btn { flex:1; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<script>document.body.classList.add('daydetail-body');</script>
+<div class="dd-shell">
+  <div class="dd-toolbar">
+    <div class="dd-toolbar-left">
+      <a href="{{ url_for('calendar_view', month=month_offset) }}" class="dd-link-btn"><i class="fa-solid fa-arrow-left"></i> กลับปฏิทิน</a>
+      {% if is_logged_in() %}
+      <a href="{{ url_for('booking', date=date_param) }}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> จองรถ</a>
+      {% endif %}
+    </div>
+    <div class="dd-toolbar-right">
+      <div class="dd-day-nav" aria-label="เปลี่ยนวัน">
+        <a href="{{ url_for('day_detail', date=prev_date) }}" class="dd-daynav-btn" aria-label="วันก่อนหน้า"><i class="fa-solid fa-chevron-left"></i></a>
+        <a href="{{ url_for('day_detail', date='today') }}" class="dd-link-btn"><i class="fa-solid fa-calendar-day"></i> วันนี้</a>
+        <a href="{{ url_for('day_detail', date=next_date) }}" class="dd-daynav-btn" aria-label="วันถัดไป"><i class="fa-solid fa-chevron-right"></i></a>
+      </div>
+    </div>
+  </div>
+
+  <section class="dd-hero" aria-label="สรุปรายการจองรายวัน">
+    <div>
+      <div class="dd-kicker"><i class="fa-solid fa-calendar"></i> {{ date_param }}</div>
+      <h1 class="dd-date-big">{{ display_date }}</h1>
+      <div class="dd-date-sub">ภาพรวมการใช้รถตามลำดับเวลา</div>
+    </div>
+    <div class="dd-hero-stats">
+      <div class="dd-stat"><strong>{{ bookings|length }}</strong><span>รายการจอง</span></div>
+      <div class="dd-stat"><strong>{{ by_room|length }}</strong><span>รถที่ถูกใช้งาน</span></div>
+    </div>
+  </section>
+
+  {% if not by_room %}
+  <section class="dd-empty">
+    <div class="empty-state">
+      <i class="fa-regular fa-calendar-xmark"></i>
+      <div class="empty-state-title">ไม่มีการจองรถในวันนี้</div>
+      <div class="text-muted text-sm">พร้อมสำหรับการจองใหม่</div>
+    </div>
+    {% if is_logged_in() %}
+    <a href="{{ url_for('booking', date=date_param) }}" class="btn btn-primary"><i class="fa-solid fa-plus"></i> จองรถ</a>
+    {% endif %}
+  </section>
+  {% else %}
+  <div class="dd-room-list">
+    {% for room_data in by_room %}
+    {% set room = room_data.info %}
+    <section class="dd-room-panel" style="--room-color: {{ room.color }};">
+      <div class="dd-room-head">
+        <div class="dd-room-title">
+          <div class="dd-room-mark"><i class="fa-solid fa-car-side"></i></div>
+          <div>
+            <strong>{{ room.name }}</strong>
+            <div class="dd-room-meta">
+              <span class="dd-meta-pill"><i class="fa-solid fa-id-card"></i> {{ room.plate_no }}</span>
+              <span class="dd-meta-pill"><i class="fa-solid fa-location-dot"></i> {{ room.location }}</span>
+              <span class="dd-meta-pill"><i class="fa-solid fa-users"></i> {{ room.capacity }} ที่นั่ง</span>
+            </div>
+          </div>
+        </div>
+        <span class="dd-count-pill"><i class="fa-solid fa-list-check"></i> {{ room_data.bookings|length }} รายการ</span>
+      </div>
+
+      <div class="dd-bookings-list">
+        {% for bk in room_data.bookings %}
+        {% set duration_m = ((bk.end_time - bk.start_time).total_seconds() / 60)|int %}
+        {% set is_active_now = now >= bk.start_time and now <= bk.end_time %}
+        {% set can_edit = is_logged_in() and (current_user.id == bk.user_id or is_admin()) and bk.end_time > now %}
+        <article class="dd-booking-card {{ 'is-active' if is_active_now else '' }}">
+          <div class="dd-time-col">
+            <div class="dd-time-range"><i class="fa-solid fa-clock"></i><span>{{ bk.start_time|time }}</span><span>-</span><span>{{ bk.end_time|time }}</span></div>
+            <div class="dd-duration"><i class="fa-regular fa-hourglass-half"></i> {{ duration_m|duration }}</div>
+            {% if is_active_now %}<div class="dd-active-pill"><i class="fa-solid fa-signal"></i> กำลังใช้งาน</div>{% endif %}
+          </div>
+          <div class="dd-content-col">
+            <div class="dd-booking-title">{{ bk.title }}</div>
+            <div class="dd-booking-meta">
+              <span><i class="fa-solid fa-location-dot"></i> {{ bk.destination }}</span>
+              <span><i class="fa-solid fa-user"></i> {{ bk.user_name }}</span>
+              <span><i class="fa-solid fa-building"></i> {{ bk.department }}</span>
+              <span><i class="fa-solid fa-users"></i> {{ bk.passengers }} คน</span>
+            </div>
+            {% if bk.notes %}<div class="dd-booking-desc">{{ bk.notes }}</div>{% endif %}
+          </div>
+          <div class="dd-action-col">
+            {% if can_edit %}
+            <a href="{{ url_for('booking', edit=bk.id) }}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-pen"></i> แก้ไข</a>
+            <button onclick="cancelBooking({{ bk.id }})" class="btn btn-danger btn-sm"><i class="fa-solid fa-xmark"></i> ยกเลิก</button>
+            {% endif %}
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

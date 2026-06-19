@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block head %}
+<style>
+body.cal-month-body main.main-content { max-width:1440px; padding:24px; box-sizing:border-box; min-height:calc(100vh - 68px); }
+.cm-top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; margin-bottom:18px; }
+.cm-title { font-size:24px; font-weight:800; color:var(--ink,var(--navy-900)); margin:0; letter-spacing:0; }
+.cm-nav { display:inline-flex; align-items:center; gap:6px; }
+.cm-nav-btn { width:38px; height:38px; border-radius:8px; border:1px solid var(--line,var(--navy-200)); background:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:13px; color:var(--navy-600); text-decoration:none; }
+.cm-nav-btn:hover { background:var(--surface-muted,var(--navy-50)); color:var(--ink,var(--navy-900)); }
+.cm-month-label { min-width:210px; min-height:38px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; font-weight:800; color:var(--ink,var(--navy-900)); text-align:center; background:#fff; border:1px solid var(--line,var(--navy-200)); border-radius:8px; padding:5px 18px; }
+.cm-today-btn { min-height:38px; padding:8px 14px; border-radius:8px; border:1px solid var(--line,var(--navy-200)); background:#fff; font-size:13px; font-weight:800; color:var(--navy-700); cursor:pointer; display:inline-flex; align-items:center; gap:7px; text-decoration:none; }
+.cm-today-btn:hover { background:var(--surface-muted,var(--navy-50)); }
+.cm-date-legend, .cm-legend { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; align-items:center; }
+.cm-date-pill { min-height:28px; display:inline-flex; align-items:center; gap:7px; padding:4px 10px; border-radius:999px; border:1px solid var(--line,var(--navy-200)); background:#fff; color:var(--muted,var(--navy-600)); font-size:11px; font-weight:800; }
+.cm-date-swatch { width:18px; height:18px; border-radius:6px; flex:0 0 18px; }
+.cm-date-swatch.today { background:#dbeafe; border:2px solid var(--teal,#2563eb); box-shadow:0 0 0 2px rgba(37,99,235,.12); }
+.cm-date-swatch.past { background-color:#f8fafc; background-image:repeating-linear-gradient(135deg, rgba(148,163,184,.24) 0, rgba(148,163,184,.24) 1px, transparent 1px, transparent 6px); border:1px solid var(--navy-300); }
+.cm-legend-label { font-size:12px; color:var(--muted,var(--navy-500)); font-weight:800; margin-right:2px; }
+.cm-legend-pill { min-height:30px; display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border:0; border-radius:999px; font-size:11px; font-weight:800; color:#fff; cursor:pointer; box-shadow:inset 0 0 0 1px rgba(255,255,255,.2); }
+.cm-legend-pill.is-all { background:#0f172a; }
+.cm-legend-pill.is-muted { opacity:.42; filter:grayscale(.3); }
+.cm-legend-pill .dot { width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,.62); }
+.cm-grid-wrap { border-radius:8px; overflow:hidden; border:1px solid var(--line,var(--navy-200)); box-shadow:var(--shadow,0 1px 2px rgba(0,0,0,.06)); background:var(--line,var(--navy-200)); }
+.cm-grid { display:grid; grid-template-columns:repeat(7,1fr); background:var(--line,var(--navy-200)); gap:1px; }
+.cm-dow { background:#f8fafc; color:#475467; text-align:center; padding:11px 4px; font-size:12px; font-weight:800; letter-spacing:0; }
+.cm-dow:last-child { color:#b42318; }
+.cm-cell { background:#fff; min-height:118px; padding:8px; cursor:pointer; transition:background .12s, box-shadow .12s; position:relative; display:flex; flex-direction:column; }
+.cm-cell:hover { background:#fbfdff; box-shadow:inset 0 0 0 2px #bfdbfe; }
+.cm-cell.empty { background:#f8fafc; cursor:default; opacity:.65; }
+.cm-cell.empty:hover { box-shadow:none; }
+.cm-cell.past { background-color:#f8fafc; background-image:repeating-linear-gradient(135deg, rgba(148,163,184,.13) 0, rgba(148,163,184,.13) 1px, transparent 1px, transparent 8px); }
+.cm-cell.today { background:#eff6ff; background-image:none; box-shadow:inset 0 0 0 2px var(--teal,#2563eb); z-index:1; }
+.cm-cell.sunday { background:#fff8f8; }
+.cm-daynumber { font-size:13px; font-weight:800; color:var(--navy-700); line-height:1; margin-bottom:6px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.cm-day-main { display:flex; align-items:center; gap:6px; min-width:0; }
+.today-badge { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; background:var(--teal,#2563eb); border-radius:50%; color:#fff; font-size:12px; font-weight:800; }
+.sunday-num { color:#b42318; }
+.cm-status-chip { display:inline-flex; align-items:center; height:20px; padding:0 7px; border-radius:999px; font-size:9px; font-weight:800; line-height:1; white-space:nowrap; }
+.cm-status-chip.today { background:var(--teal,#2563eb); color:#fff; }
+.cm-status-chip.past { background:var(--navy-200); color:var(--navy-500); }
+.cm-events { display:flex; flex-direction:column; gap:3px; flex:1; min-width:0; }
+.cm-event { border-radius:6px; padding:3px 6px; font-size:10px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.35; box-shadow:0 1px 2px rgba(16,24,40,.14); }
+.cm-event-time { font-weight:600; opacity:.9; font-size:9px; }
+.cm-more { font-size:10px; font-weight:800; color:var(--navy-600); padding:2px 6px; border-radius:6px; background:var(--navy-100); display:inline-block; width:fit-content; margin-top:1px; }
+.cm-count-badge { font-size:10px; font-weight:800; background:var(--navy-100); color:var(--navy-600); border-radius:10px; padding:2px 7px; line-height:1.4; }
+@media (max-width: 720px) {
+  body.cal-month-body main.main-content { padding:14px 10px; }
+  .cm-grid-wrap { overflow-x:visible; border-radius:16px; }
+  .cm-cell { min-height:82px; padding:5px; }
+  .cm-dow { padding:9px 2px; font-size:10px; }
+  .cm-daynumber { align-items:flex-start; gap:3px; font-size:11px; margin-bottom:4px; }
+  .cm-day-main { flex-direction:column; align-items:flex-start; gap:3px; }
+  .today-badge { width:23px; height:23px; font-size:11px; }
+  .cm-event { min-height:16px; padding:2px 4px; font-size:0; border-radius:5px; }
+  .cm-event::before { content:attr(data-time); font-size:8px; }
+  .cm-top { align-items:stretch; }
+  .cm-top > div:last-child, .cm-nav { width:100%; }
+  .cm-month-label { min-width:0; flex:1; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<script>document.body.classList.add('cal-month-body');</script>
+<div class="cm-top">
+  <div class="cm-title"><i class="fa-solid fa-calendar-days" style="font-size:18px;margin-right:8px;color:var(--teal,#0d9488);"></i>ปฏิทินจองรถ</div>
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+    <div class="cm-nav">
+      <a class="cm-nav-btn" href="{{ url_for('calendar_view', month=month_offset-1) }}"><i class="fa-solid fa-chevron-left"></i></a>
+      <span class="cm-month-label">{{ thai_month }} {{ year + 543 }}</span>
+      <a class="cm-nav-btn" href="{{ url_for('calendar_view', month=month_offset+1) }}"><i class="fa-solid fa-chevron-right"></i></a>
+    </div>
+    <a class="cm-today-btn" href="{{ url_for('calendar_view', month=0) }}"><i class="fa-solid fa-calendar-week"></i> เดือนนี้</a>
+    {% if is_logged_in() %}
+    <a href="{{ url_for('booking') }}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> จองรถ</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="cm-date-legend" aria-label="สถานะวันในปฏิทิน">
+  <span class="cm-legend-label">สถานะวัน:</span>
+  <span class="cm-date-pill"><span class="cm-date-swatch today"></span>วันนี้</span>
+  <span class="cm-date-pill"><span class="cm-date-swatch past"></span>วันที่ผ่านมาแล้ว</span>
+</div>
+
+<div class="cm-legend">
+  <span class="cm-legend-label">รถ:</span>
+  <button type="button" class="cm-legend-pill is-all" data-room-filter="all"><span class="dot"></span>ทั้งหมด</button>
+  {% for room in rooms %}
+  <button type="button" class="cm-legend-pill" style="background:{{ room.color }};" data-room-filter="{{ room.id }}"><span class="dot"></span>{{ room.model }}</button>
+  {% endfor %}
+</div>
+
+<div class="cm-grid-wrap">
+  <div class="cm-grid">
+    {% for day_name in thai_days %}
+    <div class="cm-dow">{{ day_name }}</div>
+    {% endfor %}
+    {% for cell in cells %}
+      {% if cell.empty %}
+      <div class="cm-cell empty"></div>
+      {% else %}
+      <div class="cm-cell {{ 'today' if cell.is_today else '' }} {{ 'past' if cell.is_past else '' }} {{ 'sunday' if cell.is_sunday else '' }}"
+           onclick="window.location='{{ url_for('day_detail', date=cell.date.isoformat()) }}'">
+        <div class="cm-daynumber">
+          <div class="cm-day-main">
+            {% if cell.is_today %}
+            <span class="today-badge">{{ cell.day }}</span>
+            <span class="cm-status-chip today">วันนี้</span>
+            {% elif cell.is_sunday %}
+            <span class="sunday-num">{{ cell.day }}</span>
+            {% else %}
+            <span>{{ cell.day }}</span>
+            {% endif %}
+            {% if cell.is_past %}<span class="cm-status-chip past">ผ่านมาแล้ว</span>{% endif %}
+          </div>
+          {% if cell.bookings|length > 0 %}<span class="cm-count-badge">{{ cell.bookings|length }}</span>{% endif %}
+        </div>
+        <div class="cm-events">
+          {% for bk in cell.bookings[:3] %}
+          <div class="cm-event" data-room-id="{{ bk.room_id }}" data-time="{{ bk.start_time|time }}" style="background:{{ bk.room_color }};" title="{{ bk.title }} - {{ bk.room_name }}">
+            {{ bk.title }} <span class="cm-event-time">{{ bk.start_time|time }}-{{ bk.end_time|time }}</span>
+          </div>
+          {% endfor %}
+          {% if cell.bookings|length > 3 %}
+          <span class="cm-more">+{{ cell.bookings|length - 3 }} รายการ</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('[data-room-filter]').forEach(function (chip) {
+  chip.addEventListener('click', function () {
+    var roomId = chip.dataset.roomFilter;
+    document.querySelectorAll('[data-room-filter]').forEach(function (item) {
+      item.classList.toggle('is-muted', roomId !== 'all' && item.dataset.roomFilter !== roomId);
+    });
+    document.querySelectorAll('.cm-event').forEach(function (event) {
+      event.style.display = roomId === 'all' || event.dataset.roomId === roomId ? '' : 'none';
+    });
+  });
+});
+</script>
+{% endblock %}

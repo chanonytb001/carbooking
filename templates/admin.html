@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-title">
+  <div>
+    <h1>ผู้ดูแลระบบ</h1>
+    <p>ติดตามรายการจองและจัดการรถที่เปิดให้จอง</p>
+  </div>
+</div>
+
+<section class="admin-stat-grid">
+  <article class="admin-stat">
+    <div class="admin-stat-icon vehicles"><i class="fa-solid fa-car-side"></i></div>
+    <div>
+      <div class="admin-stat-value">{{ admin_stats.active_vehicles }}</div>
+      <div class="admin-stat-label">รถที่เปิดใช้งาน / ทั้งหมด {{ admin_stats.total_vehicles }}</div>
+    </div>
+  </article>
+  <article class="admin-stat">
+    <div class="admin-stat-icon bookings"><i class="fa-solid fa-calendar-check"></i></div>
+    <div>
+      <div class="admin-stat-value">{{ admin_stats.active_bookings }}</div>
+      <div class="admin-stat-label">การจองที่ยังไม่สิ้นสุด</div>
+    </div>
+  </article>
+  <article class="admin-stat">
+    <div class="admin-stat-icon"><i class="fa-solid fa-calendar-day"></i></div>
+    <div>
+      <div class="admin-stat-value">{{ admin_stats.today_bookings }}</div>
+      <div class="admin-stat-label">การจองวันนี้</div>
+    </div>
+  </article>
+  <article class="admin-stat">
+    <div class="admin-stat-icon users"><i class="fa-solid fa-users"></i></div>
+    <div>
+      <div class="admin-stat-value">{{ admin_stats.active_users }}</div>
+      <div class="admin-stat-label">ผู้ใช้ที่เปิดใช้งาน / ทั้งหมด {{ admin_stats.total_users }}</div>
+    </div>
+  </article>
+</section>
+
+<section class="admin-grid">
+  <div class="panel">
+    <h2>รายการจอง</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>รถ/ผู้จอง</th><th>เวลา</th><th>ปลายทาง</th><th>สถานะ</th><th></th></tr></thead>
+        <tbody>
+        {% for row in bookings %}
+        <tr>
+          <td>{{ row.model }}<br><small>{{ row.user_name }} · {{ row.department }}</small></td>
+          <td>{{ thai_dt(row.start_time) }}<br><small>ถึง {{ thai_dt(row.end_time) }}</small></td>
+          <td>{{ row.destination }}</td>
+          <td>
+            {% if row.status in ['cancelled', 'rejected'] %}
+            <span class="status cancelled">ยกเลิกแล้ว</span>
+            {% elif row.end_time < now %}
+            <span class="status">เสร็จสิ้น</span>
+            {% elif row.start_time <= now and row.end_time >= now %}
+            <span class="status pending">กำลังใช้งาน</span>
+            {% else %}
+            <span class="status approved">จองแล้ว</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="text-muted text-sm">-</span>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>รถในระบบ</h2>
+    <div class="vehicle-admin-list">
+      {% for vehicle in vehicles %}
+      <article>
+        <img src="{{ url_for('static', filename='vehicles/' ~ vehicle.image_file) }}" alt="{{ vehicle.model }}">
+        <div>
+          <strong>{{ vehicle.model }}</strong>
+          <span>{{ vehicle.plate_no }} · {{ vehicle.seats }} ที่นั่ง · {{ 'เปิดใช้' if vehicle.is_active else 'ปิดใช้' }}</span>
+        </div>
+        <form method="post">
+          {{ csrf_field() }}
+          <input type="hidden" name="action" value="vehicle_toggle">
+          <input type="hidden" name="vehicle_id" value="{{ vehicle.id }}">
+          <button type="submit">{{ 'ปิด' if vehicle.is_active else 'เปิด' }}</button>
+        </form>
+      </article>
+      {% endfor %}
+    </div>
+
+    <h2>เพิ่มรถ</h2>
+    <form method="post" class="stack">
+      {{ csrf_field() }}
+      <input type="hidden" name="action" value="vehicle_save">
+      <label>รุ่นรถ<input name="model" required></label>
+      <label>ทะเบียน<input name="plate_no" required></label>
+      <div class="form-grid">
+        <label>ประเภท<input name="type" required></label>
+        <label>ที่นั่ง<input name="seats" type="number" min="1" value="4"></label>
+      </div>
+      <label>พลังงาน<input name="fuel"></label>
+      <label>จุดจอด<input name="location"></label>
+      <label>ไฟล์รูปใน assets/vehicles<input name="image_file" value="sedan.png"></label>
+      <label>สีประจำรถ<input name="color" type="color" value="#2563eb"></label>
+      <button class="btn btn-primary" type="submit">เพิ่มรถ</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

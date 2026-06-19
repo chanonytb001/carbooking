@@ -1,0 +1,17 @@
+Options -Indexes
+RewriteEngine On
+
+# Vehicle booking runs on the Python Flask app.
+# Start it with run_python.bat, then open http://localhost/carbooking/.
+
+RewriteRule (^|/)\. - [F,L]
+RewriteRule ^(data|logs|templates|__pycache__)(/|$) - [F,L]
+RewriteRule ^(app\.py|requirements\.txt|run_python\.bat|README.*)$ - [F,L]
+
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^assets/ - [L]
+
+RewriteRule ^index\.php$ http://%{HTTP_HOST}:5002/ [R=302,L,NE]
+RewriteRule ^(.+)\.php$ http://%{HTTP_HOST}:5002/$1 [R=302,L,NE]
+RewriteRule ^$ http://%{HTTP_HOST}:5002/ [R=302,L,NE]
+RewriteRule ^(.+)$ http://%{HTTP_HOST}:5002/$1 [R=302,L,NE]

@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block head %}
+<style>
+.booking-tabs { display:inline-flex; gap:6px; max-width:100%; margin-bottom:22px; padding:6px; overflow:auto; border:1px solid var(--line); border-radius:16px; background:#fff; box-shadow:0 8px 24px rgba(15,23,42,.05); }
+.booking-tab { min-height:40px; display:inline-flex; align-items:center; gap:8px; padding:8px 16px; border-radius:12px; color:#64748B; font-size:14px; font-weight:700; text-decoration:none; white-space:nowrap; }
+.booking-tab.active { background:var(--deep-navy,#0f172a); color:#fff; }
+.booking-card-desc { max-width:320px; margin-top:3px; }
+@media (max-width:640px) {
+  .booking-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
+  .booking-tab { justify-content:center; padding-left:10px; padding-right:10px; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header flex-between">
+  <div>
+    <div class="page-title"><i class="fa-solid fa-calendar-check" style="color:var(--brand-blue,#2563eb)"></i> การจองของฉัน</div>
+    <div class="page-subtitle">{{ current_user.name }} - {{ current_user.department }}</div>
+  </div>
+  <a href="{{ url_for('booking') }}" class="btn btn-primary"><i class="fa-solid fa-plus"></i> จองรถใหม่</a>
+</div>
+
+<nav class="booking-tabs" aria-label="ตัวกรองการจอง">
+  {% set filters = {
+    'upcoming': ('fa-calendar-day', 'ใช้งาน/กำลังมาถึง'),
+    'past': ('fa-clock-rotate-left', 'ที่ผ่านมา'),
+    'cancelled': ('fa-ban', 'ยกเลิกแล้ว ' ~ cancelled_count),
+    'all': ('fa-folder-open', 'ทั้งหมด')
+  } %}
+  {% for key, item in filters.items() %}
+  <a href="{{ url_for('my_bookings', filter=key) }}" class="booking-tab {{ 'active' if filter_value == key else '' }}">
+    <i class="fa-solid {{ item[0] }}"></i> {{ item[1] }}
+  </a>
+  {% endfor %}
+</nav>
+
+<div class="card">
+  {% if not bookings %}
+  <div class="empty-state">
+    <i class="fa-regular fa-calendar-xmark"></i>
+    <div class="empty-state-title">ไม่มีการจอง</div>
+    <div>{% if filter_value == 'upcoming' %}คุณยังไม่มีการจองที่กำลังจะมาถึง{% elif filter_value == 'past' %}ไม่มีประวัติการจองที่ผ่านมา{% elif filter_value == 'cancelled' %}ไม่มีรายการที่ถูกยกเลิก{% else %}คุณยังไม่เคยจองรถ{% endif %}</div>
+    <a href="{{ url_for('booking') }}" class="btn btn-primary"><i class="fa-solid fa-plus"></i> จองรถ</a>
+  </div>
+  {% else %}
+  <div class="table-wrap">
+    <table class="responsive-cards">
+      <thead>
+        <tr>
+          <th>วัตถุประสงค์</th>
+          <th>รถ</th>
+          <th>วันที่</th>
+          <th>เวลา</th>
+          <th>ผู้โดยสาร</th>
+          <th>สถานะ</th>
+          <th>จัดการ</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+        {% set is_cancelled = b.status == 'cancelled' %}
+        {% set is_past = b.end_time < now %}
+        {% set is_ongoing = b.start_time <= now and b.end_time >= now and not is_cancelled %}
+        <tr>
+          <td data-label="วัตถุประสงค์">
+            <div class="td-title">{{ b.title }}</div>
+            {% if b.notes %}<div class="text-sm text-muted booking-card-desc">{{ b.notes[:80] }}{{ '...' if b.notes|length > 80 else '' }}</div>{% endif %}
+          </td>
+          <td data-label="รถ">
+            <div class="td-room">
+              <span class="room-dot" style="background:{{ b.room_color }}"></span>
+              <div><div class="fw-600 text-sm">{{ b.room_name }}</div><div class="text-muted text-sm">{{ b.plate_no }} · {{ b.location }}</div></div>
+            </div>
+          </td>
+          <td data-label="วันที่" style="white-space:nowrap;">
+            <div class="fw-600 text-sm">{{ b.start_time|date }}</div>
+            <div class="text-muted text-sm">{{ b.start_time|thai_date }}</div>
+          </td>
+          <td data-label="เวลา" style="white-space:nowrap;">
+            <div class="fw-600 text-sm">{{ b.start_time|time }}</div>
+            <div class="text-muted text-sm">ถึง {{ b.end_time|time }}</div>
+          </td>
+          <td data-label="ผู้โดยสาร" class="text-sm">{{ b.passengers }} คน</td>
+          <td data-label="สถานะ">
+            {% if is_cancelled %}
+            <span class="badge badge-cancelled">ยกเลิกแล้ว</span>
+            {% elif is_ongoing %}
+            <span class="badge" style="background:var(--amber-l,#fef3c7);color:#92400e;border-color:#fde68a;">กำลังใช้งาน</span>
+            {% elif is_past %}
+            <span class="badge" style="background:#F1F5F9;color:#64748B;border-color:#E2E8F0;">เสร็จสิ้น</span>
+            {% else %}
+            <span class="badge badge-active">จองแล้ว</span>
+            {% endif %}
+          </td>
+          <td data-label="จัดการ">
+            {% if not is_past and not is_cancelled %}
+            <div class="flex gap-8">
+              <a href="{{ url_for('booking', edit=b.id) }}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-pen"></i> แก้ไข</a>
+              <button onclick="cancelBooking({{ b.id }})" class="btn btn-danger btn-sm"><i class="fa-solid fa-xmark"></i> ยกเลิก</button>
+            </div>
+            {% else %}
+            <span class="text-muted text-sm">-</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

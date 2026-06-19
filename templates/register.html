@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>สมัครสมาชิก - {{ APP_NAME }}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+</head>
+<body>
+<div class="login-page auth-layout">
+  <section class="auth-hero-panel">
+    <div class="auth-logo auth-logo-text"><i class="fa-solid fa-car-side"></i></div>
+    <div>
+      <div class="auth-kicker">Smart Fleet Booking</div>
+      <h1>สร้างบัญชีสำหรับจองรถบริษัท</h1>
+      <p>ใช้ข้อมูลของคุณเพื่อเข้าถึงตารางรถและจัดการการจองส่วนตัว</p>
+    </div>
+    <div class="auth-hero-metrics">
+      <div><strong>Easy</strong><span>กรอกข้อมูลครั้งเดียว</span></div>
+      <div><strong>Organized</strong><span>ติดตามการจองของคุณได้ทันที</span></div>
+    </div>
+  </section>
+
+  <main class="login-card auth-card register-card">
+    <div class="login-logo">
+      <div class="login-brand-mark text-logo"><i class="fa-solid fa-car-side"></i></div>
+      <h1>{{ APP_NAME }}</h1>
+      <p>สมัครสมาชิกเพื่อจองรถ</p>
+    </div>
+
+    {% if errors %}
+    <div class="alert alert-error" style="margin-bottom:20px;">
+      <div><i class="fa-solid fa-circle-exclamation"></i> <strong>กรุณาตรวจสอบข้อมูล:</strong>
+        <ul style="margin:8px 0 0 20px;padding:0;">{% for error in errors %}<li style="margin-top:4px;">{{ error }}</li>{% endfor %}</ul>
+      </div>
+    </div>
+    {% endif %}
+
+    <form method="POST">
+      {{ csrf_field() }}
+      <div class="form-grid">
+        <div class="form-group full"><label class="required" for="name">ชื่อ-นามสกุล</label><input id="name" name="name" value="{{ request.form.get('name','') }}" required autofocus></div>
+        <div class="form-group full"><label class="required" for="email">อีเมล</label><input type="email" id="email" name="email" value="{{ request.form.get('email','') }}" required></div>
+        <div class="form-group"><label class="required" for="department">แผนก</label><input id="department" name="department" value="{{ request.form.get('department','') }}" required></div>
+        <div class="form-group"><label for="phone">เบอร์โทร</label><input type="tel" id="phone" name="phone" value="{{ request.form.get('phone','') }}"></div>
+        <div class="form-group full"><label class="required" for="password">รหัสผ่าน</label><input type="password" id="password" name="password" required minlength="6"></div>
+        <div class="form-group full"><label class="required" for="confirm_password">ยืนยันรหัสผ่าน</label><input type="password" id="confirm_password" name="confirm_password" required minlength="6"></div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;margin-top:22px;"><i class="fa-solid fa-user-plus"></i> สมัครสมาชิก</button>
+    </form>
+
+    <div class="auth-divider"><span>หรือ</span></div>
+    <a href="{{ url_for('login') }}" class="btn btn-secondary" style="width:100%;justify-content:center;"><i class="fa-solid fa-right-to-bracket"></i> มีบัญชีแล้ว? เข้าสู่ระบบ</a>
+  </main>
+</div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block head %}
+<style>
+.booking-shell { display:grid; grid-template-columns:minmax(0,1fr) minmax(320px,.38fr); gap:24px; align-items:start; }
+.booking-flow { display:flex; flex-direction:column; gap:18px; }
+.booking-section { padding:20px; border:1px solid var(--line); border-radius:16px; background:#fff; }
+.booking-section-head { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+.booking-step { width:34px; height:34px; display:grid; place-items:center; border-radius:12px; background:#EFF6FF; color:var(--blue); font-weight:800; }
+.booking-section-title { color:var(--ink); font-size:17px; font-weight:800; }
+.booking-section-sub { color:var(--muted); font-size:12px; }
+.booking-summary { position:sticky; top:92px; }
+.summary-list { display:flex; flex-direction:column; gap:12px; }
+.summary-item { padding:12px; border:1px solid var(--line); border-radius:14px; background:#F8FAFC; }
+.summary-label { color:#94A3B8; font-size:11px; font-weight:800; margin-bottom:4px; }
+.summary-value { color:var(--ink); font-weight:700; word-break:break-word; }
+.booking-actions { position:sticky; bottom:16px; z-index:5; display:flex; gap:10px; flex-wrap:wrap; margin-top:22px; padding:12px; border:1px solid var(--line); border-radius:16px; background:rgba(255,255,255,.92); box-shadow:var(--shadow); backdrop-filter:blur(12px); }
+.vehicle-select-layout { display:grid; grid-template-columns:minmax(300px,.58fr) minmax(0,1fr); gap:18px; align-items:start; }
+.vehicle-360 { overflow:hidden; border:1px solid var(--line); border-radius:14px; background:linear-gradient(180deg,#f8fbff,#eef4fb); }
+.vehicle-360-stage { position:relative; display:grid; place-items:center; min-height:350px; padding:20px; user-select:none; touch-action:pan-y; cursor:grab; }
+.vehicle-360-stage:active { cursor:grabbing; }
+.vehicle-360-stage img { width:min(100%,620px); aspect-ratio:4/3; object-fit:contain; filter:drop-shadow(0 22px 22px rgba(16,24,40,.18)); }
+.vehicle-360-badge { position:absolute; top:14px; left:14px; display:inline-flex; align-items:center; gap:7px; min-height:30px; padding:6px 10px; border-radius:999px; background:#0f172a; color:#fff; font-size:12px; font-weight:800; }
+.vehicle-360-meta { display:flex; justify-content:space-between; gap:12px; padding:12px 14px; border-top:1px solid var(--line); background:#fff; }
+.vehicle-360-name { font-weight:800; }
+.vehicle-360-sub { margin-top:2px; color:var(--muted); font-size:12px; font-weight:700; }
+.vehicle-360-controls { display:flex; align-items:center; gap:8px; }
+.viewer-btn { width:38px; height:38px; display:grid; place-items:center; border:1px solid var(--line); border-radius:9px; background:#fff; color:#344054; cursor:pointer; }
+.viewer-btn:hover { background:#f8fafc; color:#0f172a; }
+.viewer-slider { padding:12px 14px 16px; background:#fff; }
+.viewer-slider input { min-height:0; padding:0; }
+.vehicle-picker { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:0; }
+.pick-card { position:relative; display:flex; flex-direction:column; gap:7px; padding:10px; border:2px solid var(--line); border-radius:12px; background:#fff; cursor:pointer; }
+.pick-card input { position:absolute; opacity:0; pointer-events:none; }
+.pick-card:has(input:checked) { border-color:var(--blue); box-shadow:0 0 0 3px rgba(29,78,216,.12); }
+.pick-card img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:9px; background:#edf2f7; }
+.pick-card span { color:var(--muted); font-size:12px; }
+#conflict-result .alert { margin-bottom:0; }
+@media (max-width: 1060px) {
+  .vehicle-select-layout, .booking-shell { grid-template-columns:1fr; }
+  .booking-summary { position:static; order:-1; }
+}
+@media (max-width: 640px) {
+  .booking-section { padding:16px; }
+  .vehicle-picker { grid-template-columns:1fr; }
+  .vehicle-360-stage { min-height:260px; padding:14px; }
+  .vehicle-360-meta { flex-direction:column; }
+  .booking-actions { bottom:88px; }
+  .booking-actions .btn { flex:1 1 150px; width:auto; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+{% set selected_vehicle = (vehicles|selectattr('id', 'equalto', values.vehicle_id|int)|list|first) or (vehicles|first) %}
+{% set selected_slug = selected_vehicle.image_file|replace('.png', '') if selected_vehicle else 'sedan' %}
+
+<div class="page-header flex-between">
+  <div>
+    <div class="page-title"><i class="fa-solid fa-calendar-plus" style="color:var(--blue)"></i> {{ 'แก้ไขการจอง' if edit_id else 'จองรถ' }}</div>
+    <div class="page-subtitle">{{ 'ตรวจสอบช่วงเวลาและบันทึกการแก้ไข' if edit_id else 'เลือกรถ ดูโมเดล 360 องศา เวลา และรายละเอียดการเดินทางในขั้นตอนเดียว' }}</div>
+  </div>
+  <a href="{{ url_for('calendar_view') }}" class="btn btn-secondary"><i class="fa-solid fa-calendar-days"></i> ดูตาราง</a>
+</div>
+
+{% for error in errors %}
+<div class="alert alert-error"><i class="fa-solid fa-circle-exclamation"></i> {{ error }}</div>
+{% endfor %}
+
+<form method="POST" class="booking-layout booking-form">
+  {{ csrf_field() }}
+  <div class="booking-shell">
+    <div class="card booking-flow">
+      <section class="booking-section">
+        <div class="booking-section-head">
+          <div class="booking-step">1</div>
+          <div>
+            <div class="booking-section-title">เลือกรถ</div>
+            <div class="booking-section-sub">คลิกเลือกรุ่นรถ แล้วหมุนดูโมเดลรถ 360 องศาก่อนจอง</div>
+          </div>
+        </div>
+
+        <div class="vehicle-select-layout">
+          <div class="vehicle-360" data-frame-count="{{ vehicle_360_frame_count }}">
+            <div class="vehicle-360-stage" id="vehicle-360-stage" aria-label="ภาพรถ 360 องศา">
+              <span class="vehicle-360-badge"><i class="fa-solid fa-rotate"></i> 360 view</span>
+              <img
+                id="vehicle-360-image"
+                src="{{ url_for('static', filename='vehicles/360/' ~ selected_slug ~ '/frame-01.png') }}"
+                alt="{{ selected_vehicle.model if selected_vehicle else 'Vehicle 360 model' }}"
+                draggable="false">
+            </div>
+            <div class="vehicle-360-meta">
+              <div>
+                <div class="vehicle-360-name" id="viewer-name">{{ selected_vehicle.model if selected_vehicle else 'ยังไม่ได้เลือกรถ' }}</div>
+                <div class="vehicle-360-sub" id="viewer-sub">{{ selected_vehicle.plate_no if selected_vehicle else '-' }} · {{ selected_vehicle.seats if selected_vehicle else '-' }} ที่นั่ง · {{ selected_vehicle.fuel if selected_vehicle else '-' }}</div>
+              </div>
+              <div class="vehicle-360-controls">
+                <button class="viewer-btn" type="button" id="viewer-prev" aria-label="หมุนซ้าย"><i class="fa-solid fa-chevron-left"></i></button>
+                <button class="viewer-btn" type="button" id="viewer-play" aria-label="เล่นภาพหมุน"><i class="fa-solid fa-play"></i></button>
+                <button class="viewer-btn" type="button" id="viewer-next" aria-label="หมุนขวา"><i class="fa-solid fa-chevron-right"></i></button>
+              </div>
+            </div>
+            <div class="viewer-slider">
+              <input type="range" id="viewer-slider" min="1" max="{{ vehicle_360_frame_count }}" value="1" aria-label="หมุนภาพรถ 360 องศา">
+            </div>
+          </div>
+
+          <div class="vehicle-picker">
+            {% for vehicle in vehicles %}
+            {% set vehicle_slug = vehicle.image_file|replace('.png', '') %}
+            <label class="pick-card">
+              <input type="radio" name="vehicle_id" value="{{ vehicle.id }}" required
+                data-name="{{ vehicle.model }}"
+                data-plate="{{ vehicle.plate_no }}"
+                data-seats="{{ vehicle.seats }}"
+                data-fuel="{{ vehicle.fuel }}"
+                data-frame-base="{{ url_for('static', filename='vehicles/360/' ~ vehicle_slug ~ '/frame-') }}"
+                data-thumb="{{ url_for('static', filename='vehicles/' ~ vehicle.image_file) }}"
+                {% if values.vehicle_id|string == vehicle.id|string or (not values.vehicle_id and loop.first) %}checked{% endif %}>
+              <img src="{{ url_for('static', filename='vehicles/' ~ vehicle.image_file) }}" alt="{{ vehicle.model }}">
+              <strong>{{ vehicle.model }}</strong>
+              <span>{{ vehicle.plate_no }} · {{ vehicle.seats }} ที่นั่ง · {{ vehicle.fuel }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <section class="booking-section">
+        <div class="booking-section-head">
+          <div class="booking-step">2</div>
+          <div>
+            <div class="booking-section-title">วันและเวลา</div>
+            <div class="booking-section-sub">ระบบจะตรวจสอบรถว่างอัตโนมัติเมื่อเลือกรถและช่วงเวลา</div>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="required" for="start_time">วันเวลาเริ่มต้น</label>
+            <input id="start_time" name="start_time" type="datetime-local" required value="{{ values.start_time }}">
+          </div>
+          <div class="form-group">
+            <label class="required" for="end_time">วันเวลาสิ้นสุด</label>
+            <input id="end_time" name="end_time" type="datetime-local" required value="{{ values.end_time }}">
+          </div>
+        </div>
+        <div id="conflict-result" class="mt-16"></div>
+      </section>
+
+      <section class="booking-section">
+        <div class="booking-section-head">
+          <div class="booking-step">3</div>
+          <div>
+            <div class="booking-section-title">รายละเอียดการเดินทาง</div>
+            <div class="booking-section-sub">ข้อมูลนี้จะแสดงในตารางการจองและหน้าผู้ดูแล</div>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="required" for="title">วัตถุประสงค์</label>
+            <input id="title" name="title" required maxlength="200" value="{{ values.title }}" placeholder="เช่น พบลูกค้า / ส่งเอกสาร / เดินทางไปโรงงาน">
+          </div>
+          <div class="form-group">
+            <label class="required" for="destination">ปลายทาง</label>
+            <input id="destination" name="destination" required value="{{ values.destination }}" placeholder="ระบุสถานที่ปลายทาง">
+          </div>
+          <div class="form-group">
+            <label for="passengers">จำนวนผู้โดยสาร</label>
+            <input id="passengers" name="passengers" type="number" min="1" value="{{ values.passengers }}">
+          </div>
+          <div class="form-group full">
+            <label for="notes">หมายเหตุเพิ่มเติม</label>
+            <textarea id="notes" name="notes" placeholder="รายละเอียดเพิ่มเติม เช่น จุดรับ หรือผู้ติดต่อปลายทาง">{{ values.notes }}</textarea>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="card booking-summary">
+      <div class="card-header">
+        <div class="card-title"><i class="fa-solid fa-clipboard-check" style="color:var(--blue)"></i> สรุปการจอง</div>
+      </div>
+      <div class="summary-list">
+        <div class="summary-item">
+          <div class="summary-label">รถ</div>
+          <div class="summary-value" id="sum-vehicle">ยังไม่ได้เลือกรถ</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-label">วันเวลา</div>
+          <div class="summary-value" id="sum-time">ยังไม่ได้เลือกช่วงเวลา</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-label">ปลายทาง</div>
+          <div class="summary-value" id="sum-destination">ยังไม่ได้กรอก</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-label">ผู้โดยสาร</div>
+          <div class="summary-value" id="sum-passengers">{{ values.passengers or 1 }} คน</div>
+        </div>
+      </div>
+      <div class="booking-actions">
+        <button class="btn btn-primary" type="submit">
+          <i class="fa-solid fa-{{ 'floppy-disk' if edit_id else 'calendar-plus' }}"></i>
+          {{ 'บันทึกการแก้ไข' if edit_id else 'ยืนยันการจอง' }}
+        </button>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> ย้อนกลับ</a>
+      </div>
+    </aside>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.CARBOOKING_CONFLICT_URL = "{{ url_for('api_check_conflict') }}";
+window.CARBOOKING_EDIT_ID = "{{ edit_id or 0 }}";
+</script>
+{% endblock %}
